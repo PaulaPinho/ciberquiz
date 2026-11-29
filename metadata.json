@@ -1,0 +1,8 @@
+{
+  "name": "Cibersegurança e Privacidade - Tic 9.º ano",
+  "description": "Questionário interativo em tempo real sobre Cibersegurança e Privacidade (9º Ano TIC) com temporizador de 2 minutos por questão, acompanhamento ao vivo e integração com Google Forms e Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
