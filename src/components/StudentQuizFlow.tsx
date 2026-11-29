@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Lock } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Lock } from 'lucide-react';
 import { QUIZ_QUESTIONS, QUIZ_SUBTITLE, QUIZ_TITLE } from '../data/quizData.ts';
 import type { OptionId, ParticipantRecord } from '../types/quiz.ts';
-import { formatTimer, validateStudentJoinInput } from '../utils/quizLogic.ts';
+import { validateStudentJoinInput } from '../utils/quizLogic.ts';
 import { QuestionImageFrame } from './QuestionImageFrame.tsx';
 
 interface StudentQuizFlowProps {
@@ -163,7 +163,7 @@ export function StudentQuizFlow({
                   <span className="font-mono text-lg font-bold text-[#5EEAD4]">03</span>
                   <div className="text-sm text-slate-200">
                     <strong className="block text-white">2 minutos por questão</strong>
-                    O temporizador inicia automaticamente em cada questão.
+                    Tens 2 minutos para responder a cada questão (avança automaticamente no fim do tempo).
                   </div>
                 </li>
               </ol>
@@ -312,55 +312,36 @@ export function StudentQuizFlow({
   // Screen 2: Active Timed Question Screen
   if (!activeQuestion) return null;
 
-  const timerPct = Math.max(
+  const progressPct = Math.max(
     0,
-    Math.min(100, (secondsLeft / activeQuestion.timeLimitSeconds) * 100)
+    Math.min(100, (activeQuestion.id / QUIZ_QUESTIONS.length) * 100)
   );
-  const isUrgent = secondsLeft <= 15;
-  const isWarning = secondsLeft <= 30 && !isUrgent;
 
   return (
     <main className="mx-auto max-w-[1160px] space-y-5 px-4 py-6 sm:px-6">
-      {/* Question Progress & 2-Minute Countdown Bar */}
+      {/* Question Header & Quiz Progress Bar (2-minute limit runs silently in the background) */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-slate-500">
               {participant.name}
-              {participant.className ? ` · ${participant.className}` : ''} · Questão{' '}
-              <strong className="font-mono text-slate-900">
-                {activeQuestion.id}/{QUIZ_QUESTIONS.length}
-              </strong>
+              {participant.className ? ` · ${participant.className}` : ''}
             </p>
             <h1 className="mt-0.5 text-base font-bold text-[#181A1B] sm:text-lg">
               #{activeQuestion.id} · {activeQuestion.topic}
             </h1>
           </div>
 
-          <div
-            data-testid="question-timer"
-            aria-live="polite"
-            className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 font-mono text-base font-bold tabular-nums ${
-              isUrgent
-                ? 'border-red-300 bg-red-50 text-red-700'
-                : isWarning
-                  ? 'border-amber-300 bg-amber-50 text-amber-800'
-                  : 'border-slate-200 bg-[#F6F8F9] text-[#181A1B]'
-            }`}
-          >
-            {isUrgent ? <AlertTriangle className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
-            <span>{formatTimer(secondsLeft)}</span>
-            {isUrgent && <span className="font-sans text-xs font-semibold">Últimos segundos</span>}
-          </div>
+          <span className="inline-flex items-center rounded-lg border border-slate-200 bg-[#F6F8F9] px-3 py-1.5 font-mono text-xs font-semibold text-slate-700">
+            Questão {activeQuestion.id} de {QUIZ_QUESTIONS.length}
+          </span>
         </div>
 
-        {/* Visual Timer Bar */}
+        {/* Calm Quiz Progress Bar */}
         <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              isUrgent ? 'bg-red-600' : isWarning ? 'bg-amber-500' : 'bg-[#0D9488]'
-            }`}
-            style={{ width: `${timerPct}%` }}
+            className="h-full rounded-full bg-[#0D9488] transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
           />
         </div>
       </section>

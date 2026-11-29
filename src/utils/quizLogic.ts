@@ -116,7 +116,11 @@ export function validateStudentJoinInput(
 
 export function buildShareableJoinUrl(origin: string, sessionCode: string): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
-  return `${cleanOrigin}/?join=${encodeURIComponent(sessionCode.trim().toUpperCase())}`;
+  const normalized = sessionCode.trim().toUpperCase();
+  if (!normalized || normalized === 'CIBER9') {
+    return `${cleanOrigin}/`;
+  }
+  return `${cleanOrigin}/?join=${encodeURIComponent(normalized)}`;
 }
 
 export function generateSessionCode(): string {

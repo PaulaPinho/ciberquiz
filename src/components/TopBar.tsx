@@ -9,6 +9,7 @@ interface TopBarProps {
   onEnterStudentPreview: () => void;
   onExitStudentPreview: () => void;
   onOpenShareModal: () => void;
+  onLogout?: () => void;
 }
 
 export function TopBar({
@@ -18,13 +19,14 @@ export function TopBar({
   onEnterStudentPreview,
   onExitStudentPreview,
   onOpenShareModal,
+  onLogout,
 }: TopBarProps) {
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-4 sm:px-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
-          href={mode === 'student_locked' ? undefined : '/'}
+          href={mode === 'student_locked' ? undefined : '/professor'}
           onClick={(e) => {
             if (mode === 'student_locked') {
               e.preventDefault();
@@ -76,6 +78,15 @@ export function TopBar({
             >
               Modo Aluno
             </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="py-1 text-slate-500 transition-colors whitespace-nowrap shrink-0 hover:text-red-700"
+              >
+                Bloquear painel
+              </button>
+            )}
           </nav>
         )}
 
@@ -159,6 +170,15 @@ export function TopBar({
           >
             Modo Aluno
           </button>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="rounded-md px-3 py-1.5 text-xs font-medium text-red-700 whitespace-nowrap"
+            >
+              Bloquear painel
+            </button>
+          )}
         </div>
       )}
     </header>

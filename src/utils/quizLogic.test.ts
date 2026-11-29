@@ -85,10 +85,14 @@ test('calculateStudentScore and computeQuestionAnalytics tally live answers accu
   assert.equal(q1Stats.distribution.timeout, 1);
 });
 
-test('buildShareableJoinUrl builds clean uppercase code URL', () => {
+test('buildShareableJoinUrl returns clean root URL for default CIBER9 and ?join=CODE for custom sessions', () => {
   assert.equal(
     buildShareableJoinUrl('https://escola.example.com/', 'ciber9'),
-    'https://escola.example.com/?join=CIBER9'
+    'https://escola.example.com/'
+  );
+  assert.equal(
+    buildShareableJoinUrl('https://escola.example.com/', 'turma9a'),
+    'https://escola.example.com/?join=TURMA9A'
   );
 });
 

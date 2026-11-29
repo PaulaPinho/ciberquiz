@@ -165,9 +165,8 @@ export function TeacherDashboard({
               {session.title}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              Acesso livre sem início de sessão: partilha o link abaixo com a turma para os alunos
-              responderem em simultâneo, acompanha os resultados em tempo real e exporta tudo em CSV
-              no final.
+              Link fixo para alunos: o endereço abaixo abre diretamente o questionário sem acesso a
+              este painel. Acompanha as respostas em tempo real e exporta tudo em CSV no final.
             </p>
           </div>
 

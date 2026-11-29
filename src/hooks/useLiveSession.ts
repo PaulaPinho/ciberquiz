@@ -6,25 +6,43 @@ function buildWsUrl(): string {
   return `${protocol}//${window.location.host}/ws`;
 }
 
-export function useTeacherSession(initialCode: string) {
+export function useTeacherSession(
+  initialCode: string,
+  authToken: string,
+  onUnauthorized?: (message?: string) => void
+) {
   const [sessionCode, setSessionCode] = useState(initialCode.toUpperCase());
   const [session, setSession] = useState<QuizSessionState | null>(null);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onUnauthorizedRef = useRef(onUnauthorized);
 
-  const fetchSnapshot = useCallback(async (code: string) => {
-    try {
-      const res = await fetch(`/api/sessions/${encodeURIComponent(code)}`);
-      if (!res.ok) throw new Error('Sessão não encontrada');
-      const data = (await res.json()) as { session: QuizSessionState };
-      setSession(data.session);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao carregar sessão.');
-    }
-  }, []);
+  useEffect(() => {
+    onUnauthorizedRef.current = onUnauthorized;
+  }, [onUnauthorized]);
+
+  const fetchSnapshot = useCallback(
+    async (code: string) => {
+      try {
+        const res = await fetch(`/api/sessions/${encodeURIComponent(code)}`, {
+          headers: { Authorization: `Bearer ${authToken}` },
+        });
+        if (res.status === 401) {
+          onUnauthorizedRef.current?.('A sessão da professora expirou. Introduz o PIN novamente.');
+          return;
+        }
+        if (!res.ok) throw new Error('Sessão não encontrada');
+        const data = (await res.json()) as { session: QuizSessionState };
+        setSession(data.session);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Erro ao carregar sessão.');
+      }
+    },
+    [authToken]
+  );
 
   useEffect(() => {
     let active = true;
@@ -39,7 +57,7 @@ export function useTeacherSession(initialCode: string) {
         if (!active) return;
         setConnected(true);
         setError(null);
-        ws.send(JSON.stringify({ type: 'teacher:subscribe', sessionCode }));
+        ws.send(JSON.stringify({ type: 'teacher:subscribe', sessionCode, token: authToken }));
       };
 
       ws.onmessage = (event) => {
@@ -48,6 +66,8 @@ export function useTeacherSession(initialCode: string) {
           const msg = JSON.parse(String(event.data));
           if (msg.type === 'session:state' && msg.session) {
             setSession(msg.session);
+          } else if (msg.type === 'auth_error') {
+            onUnauthorizedRef.current?.(msg.message || 'Sessão de professora expirada.');
           } else if (msg.type === 'error') {
             setError(msg.message || 'Erro de ligação.');
           }
@@ -74,55 +94,81 @@ export function useTeacherSession(initialCode: string) {
       if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
       wsRef.current?.close();
     };
-  }, [sessionCode, fetchSnapshot]);
+  }, [sessionCode, authToken, fetchSnapshot]);
 
   const toggleSessionOpen = useCallback(
     async (isOpen: boolean) => {
       if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: 'teacher:toggle_open', sessionCode, isOpen }));
+        wsRef.current.send(
+          JSON.stringify({ type: 'teacher:toggle_open', sessionCode, isOpen, token: authToken })
+        );
       } else {
         const res = await fetch(`/api/sessions/${encodeURIComponent(sessionCode)}/open`, {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
           body: JSON.stringify({ isOpen }),
         });
+        if (res.status === 401) {
+          onUnauthorizedRef.current?.('A sessão da professora expirou. Introduz o PIN novamente.');
+          return;
+        }
         if (res.ok) {
           const data = (await res.json()) as { session: QuizSessionState };
           setSession(data.session);
         }
       }
     },
-    [sessionCode]
+    [sessionCode, authToken]
   );
 
   const toggleRevealQuestion = useCallback(
     (questionId: number) => {
       if (wsRef.current?.readyState === WebSocket.OPEN) {
         wsRef.current.send(
-          JSON.stringify({ type: 'teacher:toggle_reveal', sessionCode, questionId })
+          JSON.stringify({
+            type: 'teacher:toggle_reveal',
+            sessionCode,
+            questionId,
+            token: authToken,
+          })
         );
       }
     },
-    [sessionCode]
+    [sessionCode, authToken]
   );
 
   const createNewSession = useCallback(async () => {
-    const res = await fetch('/api/sessions', { method: 'POST' });
+    const res = await fetch('/api/sessions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    if (res.status === 401) {
+      onUnauthorizedRef.current?.('A sessão da professora expirou. Introduz o PIN novamente.');
+      throw new Error('Não autenticado.');
+    }
     if (!res.ok) throw new Error('Não foi possível criar uma nova sessão.');
     const data = (await res.json()) as { session: QuizSessionState };
     setSession(data.session);
     setSessionCode(data.session.code);
     return data.session;
-  }, []);
+  }, [authToken]);
 
   const resetCurrentSession = useCallback(async () => {
     const res = await fetch(`/api/sessions/${encodeURIComponent(sessionCode)}/reset`, {
       method: 'POST',
+      headers: { Authorization: `Bearer ${authToken}` },
     });
+    if (res.status === 401) {
+      onUnauthorizedRef.current?.('A sessão da professora expirou. Introduz o PIN novamente.');
+      throw new Error('Não autenticado.');
+    }
     if (!res.ok) throw new Error('Não foi possível reiniciar a sessão.');
     const data = (await res.json()) as { session: QuizSessionState };
     setSession(data.session);
-  }, [sessionCode]);
+  }, [sessionCode, authToken]);
 
   return {
     sessionCode,
